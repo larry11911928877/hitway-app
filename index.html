@@ -114,7 +114,7 @@ if(!C.url||!C.key||!window.supabase){app.innerHTML=`<div class="card">${t('noCon
 const sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
 let me=null,prof=null,view='new',authMode='login';
 
-async function boot(){const {data}=await sb.auth.getSession();me=data.session?.user||null;await loadProf();render()}
+async function boot(){const {data}=await sb.auth.getSession();me=data.session?.user||null;await loadProf();if(prof?.role==='admin')view='ov';render()}
 async function loadProf(){prof=null;if(!me)return;const {data}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=data}
 sb.auth.onAuthStateChange(async(ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){me=s?.user||null;await loadProf();view=prof?.role==='admin'?'ov':'new';render()}});
 document.getElementById('out').onclick=async()=>{await sb.auth.signOut()};
