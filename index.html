@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#009c3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HITWAY 跑店">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>HITWAY 跑店</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f3f5f1;--paper:#fff;--ink:#14201a;--mute:#5a6a60;--line:#dfe5df;--flag:#009c3b;--sun:#ffdf00;--blue:#1f4e9c;--red:#e0301e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--flag);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1000}
+header h1{font-size:19px;margin:0}
+header .r{display:flex;gap:6px;align-items:center}
+header button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);min-height:36px;padding:0 10px;font-size:14px}
+main{max-width:900px;margin:0 auto;padding:12px}
+.card{background:var(--paper);border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px}
+h2{font-size:20px;margin:0 0 10px}
+button{font:600 16px system-ui,"PingFang SC",sans-serif;min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button.pri{background:var(--flag);color:#fff;border:0}
+button.danger{color:var(--red)}
+button:disabled{opacity:.5}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px system-ui,"PingFang SC",sans-serif;padding:10px 12px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#fafbf9;color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+.req::after{content:" *";color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.tabs button{flex:none;min-height:40px;font-size:15px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.photo{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:12px;min-height:150px;background:#fafbf9;overflow:hidden;cursor:pointer;position:relative}
+.photo img{width:100%;max-height:260px;object-fit:cover}
+.photo span{color:var(--mute);text-align:center;padding:10px}
+.gps{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#eef6ef;font-size:14px}
+.gps.bad{background:#fdecea}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:15px}
+.ok{background:#e5f4e8}.err{background:#fdecea}.warn{background:#fff6d6}
+.list{list-style:none;margin:0;padding:0}
+.item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item img{width:84px;height:84px;object-fit:cover;border-radius:8px;flex:none;background:#eee;cursor:pointer}
+.item .t{font-weight:700}
+.sub{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:#eef1ee;margin-right:4px}
+.tag.hi{background:#1f7a4a;color:#fff}.tag.mid{background:#e3a21a}.tag.lo{background:#ddd}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px}
+.stats b{display:block;font-size:26px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+#amap{height:420px;border-radius:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 140px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:2000}
+.lb img{max-width:96vw;max-height:90vh}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">HITWAY 跑店</h1><div class="r"><button id="lang">PT</button><button id="out" hidden></button></div></header>
+<main id="app"><div class="card">加载中…</div></main>
+<div class="lb" id="lb" hidden><img id="lbi" alt=""></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const app=document.getElementById('app');
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let L=store.get('hw-lang','zh');
+const T={
+login:['登录','Entrar'],register:['注册新账号','Criar conta'],email:['邮箱','E-mail'],pass:['密码（至少 6 位）','Senha (mín. 6)'],name:['姓名','Nome'],phone:['手机 / WhatsApp','Celular / WhatsApp'],
+haveAcc:['已有账号？去登录','Já tem conta? Entrar'],noAcc:['没有账号？注册','Não tem conta? Cadastre-se'],logout:['退出','Sair'],
+pending:['账号已注册，等管理员审核通过后才能提交跑店记录。审核通过后刷新页面即可。','Conta criada. Aguarde a aprovação do gestor e depois atualize a página.'],
+refresh:['刷新','Atualizar'],newV:['新增跑店','Nova visita'],mine:['我的记录','Minhas visitas'],map:['巴西地图','Mapa do Brasil'],
+ov:['今日概览','Resumo'],all:['全部记录','Visitas'],vmap:['跑店地图','Mapa das visitas'],reps:['业务员','Equipe'],
+photo:['门头照片','Foto da fachada'],tapPhoto:['点这里拍门头照片','Toque para fotografar a fachada'],gps:['定位','Localização'],
+locating:['正在定位…','Localizando…'],relocate:['重新定位','Atualizar'],gpsFail:['定位失败：请允许浏览器使用位置，并打开手机 GPS','Falha na localização: permita o acesso e ligue o GPS'],
+store:['店名','Nome da loja'],city:['城市','Cidade'],state:['州','Estado'],type:['店铺类型','Tipo de loja'],contact:['老板 / 联系人','Dono / contato'],wa:['WhatsApp','WhatsApp'],
+sales:['月销量（电动车）','Vendas/mês (elétricos)'],brands:['在卖品牌','Marcas que vende'],interest:['合作意向','Interesse'],next:['下一步','Próximo passo'],notes:['备注','Observações'],
+submit:['提交记录','Enviar visita'],sending:['上传中…','Enviando…'],sent:['已提交！','Visita enviada!'],
+needPhoto:['请先拍门头照片','Tire a foto da fachada'],needGps:['还没有定位，请等定位成功','Aguarde a localização'],needStore:['请填写店名','Preencha o nome da loja'],
+queued:['网络不好，已保存在手机里，有网时会自动上传','Sem internet: salvo no celular, será enviado depois'],queue:['待上传','Pendentes'],retry:['现在上传','Enviar agora'],
+today:['今天','Hoje'],d7:['近 7 天','7 dias'],last:['最后提交','Último envio'],total:['今天跑店数','Visitas hoje'],active:['今天在跑的人','Ativos hoje'],
+from:['从','De'],to:['到','Até'],rep:['业务员','Vendedor'],allReps:['全部','Todos'],search:['查询','Buscar'],csv:['导出表格','Exportar CSV'],
+approve:['通过','Aprovar'],disable:['停用','Desativar'],approved:['已通过','Aprovado'],waiting:['待审核','Pendente'],del:['删除','Excluir'],confirmDel:['再点一次确认删除','Toque de novo para excluir'],
+none:['还没有记录','Nenhuma visita'],noConfig:['App 还没有连接数据库（config.js 未填写）','App sem banco de dados configurado'],
+o_type:[['电摩/电动车店','摩托车店','自行车店','综合车行','其他'],['Loja de elétricos','Loja de motos','Bicicletaria','Multimarcas','Outro']],
+o_sales:[['不卖电动车','1–10 台','10–30 台','30–50 台','50 台以上'],['Não vende','1–10','10–30','30–50','50+']],
+o_int:[['高','中','低','没兴趣'],['Alto','Médio','Baixo','Sem interesse']],
+o_next:[['发价目表','约再次拜访','等对方回复','准备下单','已下单','不合作'],['Enviar tabela','Agendar nova visita','Aguardar resposta','Vai fazer pedido','Pedido feito','Sem parceria']]};
+const t=k=>T[k][L==='zh'?0:1];
+const UF=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+const opt=(k,v)=>t(k).map((x,i)=>`<option value="${esc(T[k][0][i])}" ${v===T[k][0][i]?'selected':''}>${esc(x)}</option>`).join('');
+const trOpt=(k,v)=>{const i=T[k][0].indexOf(v);return i<0?v:T[k][L==='zh'?0:1][i]};
+const fmt=d=>new Date(d).toLocaleString(L==='zh'?'zh-CN':'pt-BR',{timeZone:'America/Sao_Paulo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const dayKey=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+const todayKey=()=>dayKey(Date.now());
+const startOf=k=>new Date(k+'T00:00:00-03:00').toISOString(),endOf=k=>new Date(k+'T23:59:59.999-03:00').toISOString();
+document.getElementById('lang').onclick=()=>{L=L==='zh'?'pt':'zh';store.set('hw-lang',L);render()};
+document.getElementById('lb').onclick=()=>document.getElementById('lb').hidden=true;
+const zoom=src=>{document.getElementById('lbi').src=src;document.getElementById('lb').hidden=false};
+
+const C=window.HW_CONFIG||{};
+if(!C.url||!C.key||!window.supabase){app.innerHTML=`<div class="card">${t('noConfig')}</div>`;throw 0}
+const sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
+let me=null,prof=null,view='new',authMode='login';
+
+async function boot(){const {data}=await sb.auth.getSession();me=data.session?.user||null;await loadProf();render()}
+async function loadProf(){prof=null;if(!me)return;const {data}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=data}
+sb.auth.onAuthStateChange(async(ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){me=s?.user||null;await loadProf();view=prof?.role==='admin'?'ov':'new';render()}});
+document.getElementById('out').onclick=async()=>{await sb.auth.signOut()};
+
+function render(){document.documentElement.lang=L==='zh'?'zh':'pt-BR';document.getElementById('lang').textContent=L==='zh'?'PT':'中文';
+const out=document.getElementById('out');out.hidden=!me;out.textContent=t('logout');
+if(!me)return authView();
+if(!prof||!prof.approved)return app.innerHTML=`<div class="card"><h2>${esc(prof?.name||me.email)}</h2><p>${t('pending')}</p><button class="pri" onclick="location.reload()">${t('refresh')}</button></div>`;
+const admin=prof.role==='admin';
+const tabs=admin?['ov','all','vmap','reps','new','map']:['new','mine','map'];
+app.innerHTML=`<nav class="tabs">${tabs.map(k=>`<button data-v="${k}" class="${k===view?'on':''}">${t(k==='new'?'newV':k)}</button>`).join('')}</nav><section id="v"></section>`;
+app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='map'){location.href='map.html';return}view=b.dataset.v;render()};
+({new:newView,mine:mineView,ov:ovView,all:allView,vmap:mapView,reps:repsView})[view]?.();}
+
+/* ---------- 登录 / 注册 ---------- */
+function authView(){const reg=authMode==='reg';
+app.innerHTML=`<div class="card"><h2>${t(reg?'register':'login')}</h2><form id="af">
+${reg?`<label class="req">${t('name')}</label><input id="an" required autocomplete="name"><label>${t('phone')}</label><input id="ap" type="tel" autocomplete="tel">`:''}
+<label class="req">${t('email')}</label><input id="ae" type="email" required autocomplete="email">
+<label class="req">${t('pass')}</label><input id="aw" type="password" minlength="6" required autocomplete="${reg?'new-password':'current-password'}">
+<div id="am"></div><button class="pri" style="width:100%;margin-top:12px">${t(reg?'register':'login')}</button></form>
+<button style="width:100%;margin-top:8px;border:0" id="sw">${t(reg?'haveAcc':'noAcc')}</button></div>`;
+document.getElementById('sw').onclick=()=>{authMode=reg?'login':'reg';authView()};
+document.getElementById('af').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('am'),b=e.target.querySelector('button.pri');b.disabled=true;m.innerHTML='';
+const email=document.getElementById('ae').value.trim(),password=document.getElementById('aw').value;
+let r;if(reg)r=await sb.auth.signUp({email,password,options:{data:{name:document.getElementById('an').value.trim(),phone:document.getElementById('ap').value.trim()}}});else r=await sb.auth.signInWithPassword({email,password});
+b.disabled=false;if(r.error){m.innerHTML=`<div class="msg err">${esc(r.error.message)}</div>`;return}
+if(reg&&!r.data.session)m.innerHTML=`<div class="msg ok">请到邮箱点确认链接，然后回来登录。</div>`}}
+
+/* ---------- 新增跑店 ---------- */
+let pos=null,photoBlob=null;
+function newView(){const v=document.getElementById('v');if(!v)return;const q=store.get('hw-queue',[]);
+v.innerHTML=`${q.length?`<div class="msg warn">${t('queue')}：${q.length} <button id="rq" style="min-height:36px;margin-left:8px">${t('retry')}</button></div>`:''}
+<form class="card" id="vf">
+<label class="req">${t('photo')}</label><label class="photo" for="pf" id="pv"><span>${t('tapPhoto')}</span></label><input id="pf" type="file" accept="image/*" capture="environment" hidden>
+<label class="req">${t('gps')}</label><div class="gps" id="gp"><span id="gt">${t('locating')}</span><button type="button" id="gr" style="min-height:36px">${t('relocate')}</button></div>
+<label class="req">${t('store')}</label><input id="f_store" required>
+<div class="grid2"><div><label>${t('city')}</label><input id="f_city" value="${esc(store.get('hw-city',''))}"></div>
+<div><label>${t('state')}</label><select id="f_state">${UF.map(u=>`<option ${u===store.get('hw-uf','MG')?'selected':''}>${u}</option>`).join('')}</select></div></div>
+<label>${t('type')}</label><select id="f_type">${opt('o_type')}</select>
+<div class="grid2"><div><label>${t('contact')}</label><input id="f_contact"></div><div><label>${t('wa')}</label><input id="f_wa" type="tel" placeholder="31 9xxxx-xxxx"></div></div>
+<div class="grid2"><div><label>${t('sales')}</label><select id="f_sales"><option value="">—</option>${opt('o_sales')}</select></div><div><label>${t('interest')}</label><select id="f_int">${opt('o_int','中')}</select></div></div>
+<label>${t('brands')}</label><input id="f_brands" placeholder="AIMA, Yadea…">
+<label>${t('next')}</label><select id="f_next">${opt('o_next')}</select>
+<label>${t('notes')}</label><textarea id="f_notes" rows="3"></textarea>
+<div id="vm"></div><button class="pri" style="width:100%;margin-top:12px" id="vs">${t('submit')}</button></form>`;
+if(q.length)document.getElementById('rq').onclick=flush;
+photoBlob=null;locate();document.getElementById('gr').onclick=locate;
+document.getElementById('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;photoBlob=await shrink(f);document.getElementById('pv').innerHTML=`<img src="${URL.createObjectURL(photoBlob)}" alt="">`};
+document.getElementById('vf').onsubmit=submitVisit}
+function locate(){const g=document.getElementById('gt'),box=document.getElementById('gp');if(!g)return;pos=null;g.textContent=t('locating');box.classList.remove('bad');
+if(!navigator.geolocation){g.textContent=t('gpsFail');box.classList.add('bad');return}
+navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};const el=document.getElementById('gt');if(el)el.textContent=`✓ ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}（±${pos.acc} m）`},
+()=>{const el=document.getElementById('gt');if(el){el.textContent=t('gpsFail');document.getElementById('gp').classList.add('bad')}},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',.72)};img.onerror=()=>res(file);img.src=URL.createObjectURL(file)})}
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const fromData=async d=>(await fetch(d)).blob();
+async function submitVisit(e){e.preventDefault();const m=document.getElementById('vm'),b=document.getElementById('vs');m.innerHTML='';
+if(!photoBlob)return m.innerHTML=`<div class="msg err">${t('needPhoto')}</div>`;
+if(!pos)return m.innerHTML=`<div class="msg err">${t('needGps')}</div>`;
+const g=id=>document.getElementById(id).value.trim();if(!g('f_store'))return m.innerHTML=`<div class="msg err">${t('needStore')}</div>`;
+store.set('hw-city',g('f_city'));store.set('hw-uf',g('f_state'));
+const rec={store_name:g('f_store'),city:g('f_city'),state:g('f_state'),store_type:g('f_type'),contact_name:g('f_contact'),whatsapp:g('f_wa'),monthly_sales:g('f_sales'),brands:g('f_brands'),interest:g('f_int'),next_step:g('f_next'),notes:g('f_notes'),lat:pos.lat,lng:pos.lng,accuracy:pos.acc};
+b.disabled=true;b.textContent=t('sending');
+try{await upload(rec,photoBlob);m.innerHTML=`<div class="msg ok">${t('sent')}</div>`;setTimeout(()=>{if(view==='new')newView()},1200)}
+catch(err){const q=store.get('hw-queue',[]);q.push({rec,photo:await toData(photoBlob),at:Date.now()});
+if(store.set('hw-queue',q))m.innerHTML=`<div class="msg warn">${t('queued')}</div>`;else m.innerHTML=`<div class="msg err">${esc(err.message||err)}</div>`;b.disabled=false;b.textContent=t('submit')}}
+async function upload(rec,blob){const path=`${me.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;
+const up=await sb.storage.from('storefront').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+const ins=await sb.from('visits').insert({...rec,photo_path:path});if(ins.error)throw ins.error}
+async function flush(){const q=store.get('hw-queue',[]);const left=[];for(const it of q){try{await upload(it.rec,await fromData(it.photo))}catch(e){left.push(it)}}store.set('hw-queue',left);if(view==='new')newView()}
+window.addEventListener('online',()=>{if(me&&prof?.approved&&store.get('hw-queue',[]).length)flush()});
+
+/* ---------- 照片签名链接 ---------- */
+async function signed(paths){const u=[...new Set(paths.filter(Boolean))];if(!u.length)return{};const {data}=await sb.storage.from('storefront').createSignedUrls(u,3600);const o={};(data||[]).forEach(x=>{if(x.signedUrl)o[x.path]=x.signedUrl});return o}
+function itemHtml(v,urls,names,canDel){const cls=v.interest==='高'?'hi':v.interest==='中'?'mid':'lo';
+return `<li class="item"><img src="${esc(urls[v.photo_path]||'')}" data-z="${esc(urls[v.photo_path]||'')}" alt="">
+<div style="flex:1"><div class="t">${esc(v.store_name)}</div>
+<div class="sub">${fmt(v.created_at)} · ${esc(v.city||'')} ${esc(v.state||'')}${names?' · <b>'+esc(names[v.rep_id]||'?')+'</b>':''}</div>
+<div style="margin:4px 0"><span class="tag ${cls}">${esc(trOpt('o_int',v.interest))}</span><span class="tag">${esc(trOpt('o_type',v.store_type))}</span><span class="tag">${esc(trOpt('o_next',v.next_step))}</span></div>
+<div class="sub">${v.contact_name?esc(v.contact_name)+' · ':''}${v.whatsapp?`<a href="https://wa.me/55${esc(v.whatsapp.replace(/\D/g,'').replace(/^55/,''))}">${esc(v.whatsapp)}</a> · `:''}${esc(trOpt('o_sales',v.monthly_sales))}${v.brands?' · '+esc(v.brands):''}</div>
+${v.notes?`<div class="sub">${esc(v.notes)}</div>`:''}
+<div class="sub"><a href="https://www.google.com/maps?q=${v.lat},${v.lng}" target="_blank" rel="noopener">📍 ${t('gps')}</a>${canDel?` · <button class="danger" data-del="${v.id}" style="min-height:30px;padding:0 8px;font-size:13px">${t('del')}</button>`:''}</div></div></li>`}
+function bindList(el){el.onclick=async e=>{const z=e.target.closest('[data-z]');if(z&&z.dataset.z)return zoom(z.dataset.z);const d=e.target.closest('[data-del]');if(!d)return;
+if(!d.dataset.c){d.dataset.c=1;d.textContent=t('confirmDel');return}await sb.from('visits').delete().eq('id',d.dataset.del);d.closest('li').remove()}}
+
+/* ---------- 我的记录（业务员） ---------- */
+async function mineView(){const v=document.getElementById('v');v.innerHTML=`<div class="card">…</div>`;
+const data=(await sb.from('visits').select('*').eq('rep_id',me.id).gte('created_at',startOf(dayKey(Date.now()-29*864e5))).order('created_at',{ascending:false})).data||[];
+const urls=await signed(data.map(x=>x.photo_path));const tk=todayKey();
+v.innerHTML=`<div class="card"><div class="stats"><div>${t('today')}<b>${data.filter(x=>dayKey(x.created_at)===tk).length}</b></div><div>${t('d7')}<b>${data.filter(x=>new Date(x.created_at)>Date.now()-7*864e5).length}</b></div></div>
+<ul class="list">${data.map(x=>itemHtml(x,urls,null,false)).join('')||`<li class="sub">${t('none')}</li>`}</ul></div>`;bindList(v.querySelector('.list'))}
+
+/* ---------- 管理员 ---------- */
+let REPS=[];
+async function loadReps(){const data=(await sb.from('profiles').select('*').order('created_at')).data||[];REPS=data;return Object.fromEntries(data.map(r=>[r.id,r.name||r.email]))}
+async function ovView(){const v=document.getElementById('v');v.innerHTML=`<div class="card">…</div>`;const names=await loadReps();
+const from=dayKey(Date.now()-6*864e5);const data=(await sb.from('visits').select('id,rep_id,created_at,city,state,store_name').gte('created_at',startOf(from)).order('created_at',{ascending:false})).data||[];
+const tk=todayKey(),days=[...Array(7)].map((_,i)=>dayKey(Date.now()-(6-i)*864e5));const today=data.filter(x=>dayKey(x.created_at)===tk);
+const reps=REPS.filter(r=>r.approved);
+v.innerHTML=`<div class="card"><h2>${t('ov')} · ${tk}</h2><div class="stats"><div>${t('total')}<b>${today.length}</b></div><div>${t('active')}<b>${new Set(today.map(x=>x.rep_id)).size} / ${reps.length}</b></div><div>${t('d7')}<b>${data.length}</b></div></div>
+<div class="scroll"><table><thead><tr><th>${t('rep')}</th><th class="n">${t('today')}</th>${days.map(d=>`<th class="n">${d.slice(5)}</th>`).join('')}<th>${t('last')}</th></tr></thead><tbody>
+${reps.map(r=>{const mine=data.filter(x=>x.rep_id===r.id),lst=mine[0];return `<tr><td>${esc(r.name||r.email)}</td><td class="n"><b>${mine.filter(x=>dayKey(x.created_at)===tk).length}</b></td>${days.map(d=>`<td class="n">${mine.filter(x=>dayKey(x.created_at)===d).length||'·'}</td>`).join('')}<td class="sub">${lst?fmt(lst.created_at)+' '+esc(lst.city||''):'—'}</td></tr>`}).join('')}
+</tbody></table></div></div>
+${REPS.some(r=>!r.approved)?`<div class="msg warn">${t('waiting')}：${REPS.filter(r=>!r.approved).length} → ${t('reps')}</div>`:''}`}
+function filters(){const tk=todayKey();return `<div class="card row"><div><label>${t('from')}</label><input type="date" id="ff" value="${store.get('hw-ff',tk)}"></div><div><label>${t('to')}</label><input type="date" id="ft" value="${store.get('hw-ft',tk)}"></div>
+<div><label>${t('rep')}</label><select id="fr"><option value="">${t('allReps')}</option>${REPS.map(r=>`<option value="${r.id}" ${store.get('hw-fr','')===r.id?'selected':''}>${esc(r.name||r.email)}</option>`).join('')}</select></div><button class="pri" id="fs">${t('search')}</button></div>`}
+async function query(){const f=document.getElementById('ff').value,to=document.getElementById('ft').value,r=document.getElementById('fr').value;store.set('hw-ff',f);store.set('hw-ft',to);store.set('hw-fr',r);
+let q=sb.from('visits').select('*').gte('created_at',startOf(f)).lte('created_at',endOf(to)).order('created_at',{ascending:false}).limit(1000);if(r)q=q.eq('rep_id',r);const data=(await q).data||[];return data}
+async function allView(){const v=document.getElementById('v');const names=await loadReps();v.innerHTML=filters()+`<div class="card" id="res">…</div>`;
+const run=async()=>{const res=document.getElementById('res');res.textContent='…';const data=await query();const urls=await signed(data.map(x=>x.photo_path));
+res.innerHTML=`<div class="row" style="justify-content:space-between"><b>${data.length}</b><button id="csv" style="flex:none">${t('csv')}</button></div><ul class="list">${data.map(x=>itemHtml(x,urls,names,true)).join('')||`<li class="sub">${t('none')}</li>`}</ul>`;
+bindList(res.querySelector('.list'));document.getElementById('csv').onclick=()=>csv(data,names)};
+document.getElementById('fs').onclick=run;run()}
+function csv(data,names){const cols=[['created_at','时间'],['rep','业务员'],['store_name','店名'],['city','城市'],['state','州'],['store_type','类型'],['contact_name','联系人'],['whatsapp','WhatsApp'],['monthly_sales','月销量'],['brands','品牌'],['interest','意向'],['next_step','下一步'],['notes','备注'],['lat','纬度'],['lng','经度']];
+const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+const rows=[cols.map(c=>q(c[1])).join(',')].concat(data.map(x=>cols.map(c=>q(c[0]==='rep'?names[x.rep_id]:c[0]==='created_at'?fmt(x.created_at):x[c[0]])).join(',')));
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\n')],{type:'text/csv'}));a.download=`hitway-visitas-${todayKey()}.csv`;a.click()}
+let LM=null;
+async function mapView(){const v=document.getElementById('v');const names=await loadReps();v.innerHTML=filters()+`<div class="card"><div id="amap"></div><div class="sub" id="mc"></div></div>`;
+if(LM){LM.remove();LM=null}LM=L_.map('amap').setView([-19.92,-43.94],11);L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);
+const layer=L_.layerGroup().addTo(LM);const cols=['#e0301e','#1f4e9c','#1f7a4a','#9b4dca','#e38a1a','#0a9a9a','#8a5a2b','#d6336c'];const ci={};REPS.forEach((r,i)=>ci[r.id]=cols[i%cols.length]);
+const run=async()=>{layer.clearLayers();const data=await query();const b=[];
+data.forEach(x=>{b.push([x.lat,x.lng]);L_.circleMarker([x.lat,x.lng],{radius:8,color:'#fff',weight:2,fillColor:ci[x.rep_id]||'#333',fillOpacity:.9}).bindPopup(`<b>${esc(x.store_name)}</b><br>${esc(names[x.rep_id]||'')}<br>${fmt(x.created_at)}<br>${esc(trOpt('o_int',x.interest))}`).addTo(layer)});
+if(b.length)LM.fitBounds(b,{padding:[30,30],maxZoom:15});document.getElementById('mc').innerHTML=`${data.length} · `+REPS.filter(r=>data.some(x=>x.rep_id===r.id)).map(r=>`<span style="color:${ci[r.id]}">●</span> ${esc(r.name||r.email)}`).join('　')};
+document.getElementById('fs').onclick=run;run()}
+async function repsView(){const v=document.getElementById('v');await loadReps();
+v.innerHTML=`<div class="card"><h2>${t('reps')}</h2><ul class="list">${REPS.map(r=>`<li class="item" style="align-items:center"><div style="flex:1"><div class="t">${esc(r.name||'—')} ${r.role==='admin'?'<span class="tag hi">admin</span>':''}</div><div class="sub">${esc(r.email||'')} ${r.phone?'· '+esc(r.phone):''}</div><div class="sub">${r.approved?t('approved'):'<b style="color:#e0301e">'+t('waiting')+'</b>'}</div></div>
+${r.role==='admin'?'':`<button data-id="${r.id}" data-a="${r.approved?0:1}" class="${r.approved?'danger':'pri'}" style="flex:none">${t(r.approved?'disable':'approve')}</button>`}</li>`).join('')}</ul></div>`;
+v.querySelector('.list').onclick=async e=>{const b=e.target.closest('[data-id]');if(!b)return;b.disabled=true;await sb.from('profiles').update({approved:b.dataset.a==='1'}).eq('id',b.dataset.id);repsView()}}
+const L_=window.L;
+boot();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
