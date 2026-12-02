@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="巴西地图">
+<meta name="theme-color" content="#009c3b">
+<title>巴西地图 · 州 区号 城市</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field rep's pocket atlas app — quick, clear, made for memorising
+   IDEA: a laminated school wall map you can tap: states, cities, phone codes, your own customers
+   PICTURE: the real map of Brazil, every state labelled 中文 + UF + DDD; tap a city to drop a pin
+   COLOUR and TYPE: flag-green bar, region colours on the map, Barlow Condensed for codes, system CJK for names
+   LAYOUT: app shell — top bar + search, map always on top, four tabs below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f1,#0f1712);--paper:light-dark(#fff,#18221b);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#5a6a60,#9fb0a5);--line:light-dark(#dfe5df,#2a372e);--sea:light-dark(#e4eef4,#13222a);--flag:#009c3b;--sun:#ffdf00;--pin:#e0301e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.bar{background:var(--flag);color:#fff;padding:12px max(4vw,12px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+h1{font:700 clamp(22px,4.5vw,34px)/1.1 "Barlow Condensed","PingFang SC",sans-serif;margin:0}
+.top h1{flex:1}.lang{flex:none;white-space:nowrap;background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4);min-height:36px;padding:0 10px}
+.search input{width:100%;font:16px Barlow,"PingFang SC",sans-serif;padding:10px 12px;border-radius:10px;border:0;min-height:44px;color:#14201a;background:#fff}
+.search input:focus{outline:3px solid var(--sun)}
+button,select,input,textarea{font:600 15px Barlow,"PingFang SC",sans-serif}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+main{padding:10px max(4vw,8px) 40px}
+.card{background:var(--paper);border-radius:14px;padding:12px;box-shadow:0 6px 20px rgba(0,0,0,.08);margin-bottom:12px}
+.gbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap}
+.gbar span{font-size:14px;color:var(--mute)}.gbar div{display:flex;gap:6px}
+.geo{overflow:auto;border-radius:10px;background:var(--sea)}
+.geo svg{display:block;width:100%;min-width:820px;height:auto;color:var(--ink)}
+.geo.big svg{width:1400px}.geo.focus svg{min-width:0}
+path.st{stroke:#fff;stroke-width:.7;cursor:pointer}
+path.st.on{stroke:var(--ink);stroke-width:2.4}path.st.dim{opacity:.25}path.st.qz{fill:var(--pin)!important}
+.lb{pointer-events:none;font-family:"Barlow Condensed","PingFang SC",sans-serif;font-weight:700;text-anchor:middle}
+.hideL .lb,.hideL .cl{display:none}.cl{stroke:var(--mute);stroke-width:.7}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.tabs button{padding:0 4px}.tabs button.on{background:var(--flag);color:#fff;border-color:var(--flag)}
+.det h2{font:700 28px/1.1 "Barlow Condensed","PingFang SC",sans-serif;margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.uf{font:700 40px/1 "Barlow Condensed",sans-serif;padding:3px 10px;border-radius:9px;color:#fff}.uf.NE{color:#14201a}
+.sub{color:var(--mute);margin:4px 0 10px}
+.ddd{display:inline-block;font:700 17px/1 "Barlow Condensed",sans-serif;padding:4px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);margin:0 4px 4px 0;white-space:nowrap}
+.ddd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.facts div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px}
+.facts b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.cities button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;line-height:1.25}
+.cities button.on{box-shadow:inset 0 0 0 2px var(--pin);border-color:var(--pin)}
+.cities em{display:block;font-style:normal;font-size:13px;color:var(--mute);font-weight:400}
+.info{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--pin)}
+.info b.big{font-size:19px}
+.ev{color:var(--flag);font-weight:700}
+.say{min-height:34px;padding:0 10px;font-size:14px}
+.N{background:#1f7a4a}.NE{background:#e3a21a}.CO{background:#c0582b}.SE{background:#1f4e9c}.S{background:#6b4ca5}
+.qmodes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.qmodes button.on{background:var(--ink);color:var(--paper)}
+.qq{font:700 26px/1.2 "Barlow Condensed","PingFang SC",sans-serif;margin:6px 0 10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts button{min-height:54px;font-size:16px}
+.opts button.ok{background:#1f7a4a;color:#fff;border-color:#1f7a4a}.opts button.no{background:var(--pin);color:#fff;border-color:var(--pin)}
+.score{color:var(--mute);font-size:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.form select,.form input,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+.cust{list-style:none;margin:0;padding:0}
+.cust li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap}
+.k0{background:#1f7a4a}.k1{background:#e3a21a;color:#14201a}.k2{background:#1f4e9c}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}td.u{font:700 20px/1 "Barlow Condensed",sans-serif}td.r{text-align:right}
+tr.rg td{background:var(--bg);font-weight:700}tr.row{cursor:pointer}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.map{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.t{border:0;border-radius:6px;padding:2px;color:#fff;font:700 18px "Barlow Condensed",sans-serif;min-height:0}.t.NE{color:#14201a}.t.on{outline:3px solid var(--ink)}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em}.stack td:empty{display:none}.stack tr.rg td{padding-inline-start:0}.stack tr.rg td::before{display:none}.tabs button{font-size:14px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="bar"><div class="wrap">
+<div class="top"><a href="index.html" style="color:#fff;text-decoration:none;font-weight:700;flex:none;padding:6px 10px;border:1px solid rgba(255,255,255,.4);border-radius:10px">← App</a><h1 data-t="title">巴西 27 州 · 缩写 · 区号 · 城市</h1><button type="button" class="lang" id="lang">Português</button></div>
+<form class="search" id="f"><input id="q" type="search" autocomplete="off" aria-label="搜索"></form>
+</div></header>
+<main><div class="wrap">
+<div class="card">
+<div class="gbar"><span id="gs"></span><div><button type="button" id="back" hidden data-t="back">看全国</button><button type="button" id="zm" data-t="zoom">放大</button></div></div>
+<div class="geo" id="geo"></div>
+<div class="map" id="map" hidden></div>
+<div class="legend" id="lg"></div>
+</div>
+<nav class="tabs" id="tabs"><button class="on" data-v="det" data-t="t1">州和城市</button><button data-v="quiz" data-t="t2">练习</button><button data-v="mine" data-t="t3">我的客户</button><button data-v="all" data-t="t4">全部州</button></nav>
+<section class="card det" id="det" aria-live="polite"></section>
+<section class="card" id="quiz" hidden>
+<div class="qmodes" id="qm"><button data-m="state" class="on" data-t="q1">看地图认州</button><button data-m="city" data-t="q2">城市在哪个州</button><button data-m="ddd" data-t="q3">区号是哪个州</button><button data-m="wrong" data-t="q4">错题本</button></div>
+<div id="qbox"></div>
+</section>
+<section class="card" id="mine" hidden></section>
+<section class="card" id="all" hidden>
+<p class="note" style="margin:0 0 8px" data-t="phone">手机号 +55 后面两位就是区号（DDD）。手机是 9 开头的 9 位数，座机是 8 位数。点一行可以在地图上看。</p>
+<div class="scroll"><table class="stack" id="tb"><thead><tr><th data-t="h1">缩写</th><th data-t="h2">州名</th><th data-t="h3">首府</th><th data-t="h4">区号</th><th data-t="h5">时区</th><th data-t="h6">人口</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div></main>
+<script>
+{
+const R={N:['Norte','北部'],NE:['Nordeste','东北部'],CO:['Centro-Oeste','中西部'],SE:['Sudeste','东南部'],S:['Sul','南部']};
+const FILL={N:'#1f7a4a',NE:'#e3a21a',CO:'#c0582b',SE:'#1f4e9c',S:'#6b4ca5'};
+const DCOL=['#e0301e','#1f4e9c','#1f7a4a','#9b4dca','#e38a1a','#0a9a9a','#8a5a2b','#d6336c','#333'];
+const D=[
+['RR','Roraima','罗赖马','N','博阿维斯塔','Boa Vista|95||2.82|-60.67'],
+['AP','Amapá','阿马帕','N','马卡帕','Macapá|96||0.03|-51.07'],
+['AM','Amazonas','亚马孙','N','马瑙斯','Manaus|92|e|-3.10|-60.02;Tefé|97||-3.35|-64.71'],
+['PA','Pará','帕拉','N','贝伦','Belém|91|e|-1.46|-48.49;Ananindeua|91||-1.37|-48.37;Santarém|93||-2.44|-54.71;Marabá|94||-5.37|-49.12'],
+['MA','Maranhão','马拉尼昂','NE','圣路易斯','São Luís|98||-2.53|-44.30;Imperatriz|99||-5.53|-47.48'],
+['CE','Ceará','塞阿拉','NE','福塔雷萨','Fortaleza|85|e|-3.73|-38.53;Caucaia|85||-3.74|-38.66;Sobral|88||-3.69|-40.35;Juazeiro do Norte|88||-7.21|-39.32'],
+['RN','Rio Grande do Norte','北里奥格兰德','NE','纳塔尔','Natal|84||-5.79|-35.21;Mossoró|84||-5.19|-37.34'],
+['AC','Acre','阿克里','N','里约布朗库','Rio Branco|68||-9.97|-67.81'],
+['RO','Rondônia','朗多尼亚','N','韦柳港','Porto Velho|69||-8.76|-63.90;Ji-Paraná|69||-10.88|-61.95'],
+['MT','Mato Grosso','马托格罗索','CO','库亚巴','Cuiabá|65|e|-15.60|-56.10;Várzea Grande|65||-15.65|-56.13;Rondonópolis|66||-16.47|-54.64;Sinop|66||-11.86|-55.50'],
+['TO','Tocantins','托坎廷斯','N','帕尔马斯','Palmas|63||-10.18|-48.33;Araguaína|63||-7.19|-48.21'],
+['PI','Piauí','皮奥伊','NE','特雷西纳','Teresina|86||-5.09|-42.80;Parnaíba|86||-2.90|-41.78;Picos|89||-7.08|-41.47'],
+['PE','Pernambuco','伯南布哥','NE','累西腓','Recife|81|e|-8.05|-34.88;Jaboatão dos Guararapes|81||-8.11|-35.01;Olinda|81||-8.01|-34.86;Caruaru|81||-8.28|-35.97;Petrolina|87||-9.39|-40.50'],
+['PB','Paraíba','帕拉伊巴','NE','若昂佩索阿','João Pessoa|83||-7.12|-34.86;Campina Grande|83||-7.23|-35.88'],
+['GO','Goiás','戈亚斯','CO','戈亚尼亚','Goiânia|62|e|-16.68|-49.25;Aparecida de Goiânia|62||-16.82|-49.24;Anápolis|62||-16.33|-48.95;Rio Verde|64||-17.79|-50.92;Itumbiara|64||-18.42|-49.22'],
+['DF','Distrito Federal','联邦区','CO','巴西利亚','Brasília|61|e|-15.79|-47.88;Taguatinga|61||-15.83|-48.06;Ceilândia|61||-15.82|-48.11'],
+['BA','Bahia','巴伊亚','NE','萨尔瓦多','Salvador|71|e|-12.97|-38.50;Camaçari|71||-12.70|-38.32;Lauro de Freitas|71||-12.89|-38.33;Feira de Santana|75||-12.27|-38.97;Vitória da Conquista|77||-14.86|-40.84;Barreiras|77||-12.15|-45.00;Ilhéus|73||-14.79|-39.05;Itabuna|73||-14.79|-39.28;Porto Seguro|73||-16.45|-39.06;Juazeiro|74||-9.41|-40.50'],
+['AL','Alagoas','阿拉戈斯','NE','马塞约','Maceió|82||-9.67|-35.74;Arapiraca|82||-9.75|-36.66'],
+['MS','Mato Grosso do Sul','南马托格罗索','CO','大坎普','Campo Grande|67|e|-20.47|-54.62;Dourados|67||-22.22|-54.81'],
+['MG','Minas Gerais','米纳斯吉拉斯','SE','贝洛奥里藏特','Belo Horizonte|31|e|-19.92|-43.94;Contagem|31|e|-19.93|-44.05;Betim|31|e|-19.97|-44.20;Ipatinga|31||-19.47|-42.54;Juiz de Fora|32|e|-21.76|-43.35;Governador Valadares|33||-18.85|-41.95;Teófilo Otoni|33||-17.86|-41.51;Uberlândia|34|e|-18.92|-48.28;Uberaba|34||-19.75|-47.93;Poços de Caldas|35||-21.79|-46.56;Pouso Alegre|35||-22.23|-45.94;Varginha|35||-21.55|-45.43;Divinópolis|37||-20.14|-44.89;Montes Claros|38||-16.73|-43.86'],
+['ES','Espírito Santo','圣埃斯皮里图','SE','维多利亚','Vitória|27|e|-20.32|-40.34;Vila Velha|27|e|-20.33|-40.29;Serra|27|e|-20.13|-40.31;Cariacica|27||-20.26|-40.42;Cachoeiro de Itapemirim|28||-20.85|-41.11'],
+['SE','Sergipe','塞尔希培','NE','阿拉卡茹','Aracaju|79||-10.91|-37.07'],
+['SP','São Paulo','圣保罗','SE','圣保罗','São Paulo|11|e|-23.55|-46.63;Guarulhos|11|e|-23.46|-46.53;Osasco|11||-23.53|-46.79;Santo André|11||-23.66|-46.53;São Bernardo do Campo|11||-23.69|-46.56;São José dos Campos|12|e|-23.18|-45.89;Taubaté|12||-23.03|-45.56;Santos|13|e|-23.96|-46.33;Praia Grande|13||-24.01|-46.41;Bauru|14||-22.31|-49.06;Marília|14||-22.21|-49.95;Sorocaba|15|e|-23.50|-47.46;Ribeirão Preto|16|e|-21.18|-47.81;Franca|16||-20.54|-47.40;São Carlos|16||-22.02|-47.89;São José do Rio Preto|17|e|-20.82|-49.38;Presidente Prudente|18||-22.12|-51.39;Araçatuba|18||-21.21|-50.43;Campinas|19|e|-22.91|-47.06;Piracicaba|19||-22.73|-47.65;Limeira|19||-22.56|-47.40'],
+['RJ','Rio de Janeiro','里约热内卢','SE','里约热内卢','Rio de Janeiro|21|e|-22.91|-43.17;Niterói|21|e|-22.88|-43.10;São Gonçalo|21||-22.83|-43.05;Duque de Caxias|21||-22.79|-43.31;Nova Iguaçu|21||-22.76|-43.45;Campos dos Goytacazes|22|e|-21.75|-41.32;Macaé|22||-22.37|-41.79;Cabo Frio|22||-22.88|-42.02;Petrópolis|24||-22.51|-43.18;Volta Redonda|24||-22.52|-44.10;Angra dos Reis|24||-23.01|-44.32'],
+['PR','Paraná','巴拉那','S','库里蒂巴','Curitiba|41|e|-25.43|-49.27;São José dos Pinhais|41||-25.53|-49.21;Ponta Grossa|42||-25.09|-50.16;Guarapuava|42||-25.39|-51.46;Londrina|43|e|-23.31|-51.16;Maringá|44|e|-23.42|-51.94;Cascavel|45||-24.96|-53.46;Foz do Iguaçu|45||-25.55|-54.59;Pato Branco|46||-26.23|-52.67;Francisco Beltrão|46||-26.08|-53.05'],
+['SC','Santa Catarina','圣卡塔琳娜','S','弗洛里亚诺波利斯','Florianópolis|48|e|-27.60|-48.55;São José|48||-27.61|-48.63;Criciúma|48||-28.68|-49.37;Joinville|47|e|-26.30|-48.85;Blumenau|47|e|-26.92|-49.07;Itajaí|47||-26.91|-48.66;Balneário Camboriú|47|e|-26.99|-48.63;Chapecó|49||-27.10|-52.62;Lages|49||-27.82|-50.33'],
+['RS','Rio Grande do Sul','南里奥格兰德','S','阿雷格里港','Porto Alegre|51|e|-30.03|-51.23;Canoas|51||-29.92|-51.18;Novo Hamburgo|51||-29.68|-51.13;Caxias do Sul|54|e|-29.17|-51.18;Passo Fundo|54||-28.26|-52.41;Pelotas|53||-31.77|-52.34;Rio Grande|53||-32.03|-52.10;Santa Maria|55||-29.69|-53.81;Uruguaiana|55||-29.75|-57.09']
+];
+// 城市中文名（音译为主）
+const CZ={'Boa Vista':'博阿维斯塔','Macapá':'马卡帕','Manaus':'马瑙斯','Tefé':'特费','Belém':'贝伦','Ananindeua':'阿纳宁德瓦','Santarém':'圣塔伦','Marabá':'马拉巴','São Luís':'圣路易斯','Imperatriz':'因佩拉特里斯','Fortaleza':'福塔雷萨','Caucaia':'考卡亚','Sobral':'索布拉尔','Juazeiro do Norte':'北茹阿泽鲁','Natal':'纳塔尔','Mossoró':'莫索罗','Rio Branco':'里约布朗库','Porto Velho':'韦柳港','Ji-Paraná':'吉帕拉纳','Cuiabá':'库亚巴','Várzea Grande':'瓦尔泽亚格兰德','Rondonópolis':'朗多诺波利斯','Sinop':'锡诺普','Palmas':'帕尔马斯','Araguaína':'阿拉瓜伊纳','Teresina':'特雷西纳','Parnaíba':'帕尔纳伊巴','Picos':'皮科斯','Recife':'累西腓','Jaboatão dos Guararapes':'雅博阿唐','Olinda':'奥林达','Caruaru':'卡鲁阿鲁','Petrolina':'彼得罗利纳','João Pessoa':'若昂佩索阿','Campina Grande':'坎皮纳格兰德','Goiânia':'戈亚尼亚','Aparecida de Goiânia':'阿帕雷西达','Anápolis':'阿纳波利斯','Rio Verde':'里约韦尔德','Itumbiara':'伊通比亚拉','Brasília':'巴西利亚','Taguatinga':'塔瓜廷加','Ceilândia':'塞兰迪亚','Salvador':'萨尔瓦多','Camaçari':'卡马萨里','Lauro de Freitas':'劳鲁迪弗雷塔斯','Feira de Santana':'费拉迪圣安娜','Vitória da Conquista':'维多利亚达孔基斯塔','Barreiras':'巴雷拉斯','Ilhéus':'伊列乌斯','Itabuna':'伊塔布纳','Porto Seguro':'塞古罗港','Juazeiro':'茹阿泽鲁','Maceió':'马塞约','Arapiraca':'阿拉皮拉卡','Campo Grande':'大坎普','Dourados':'多拉杜斯','Belo Horizonte':'贝洛奥里藏特','Contagem':'孔塔任','Betim':'贝廷','Ipatinga':'伊帕廷加','Juiz de Fora':'茹伊斯迪福拉','Governador Valadares':'瓦拉达里斯','Teófilo Otoni':'特奥菲洛奥托尼','Uberlândia':'乌贝兰迪亚','Uberaba':'乌贝拉巴','Poços de Caldas':'波苏斯迪卡尔达斯','Pouso Alegre':'波苏阿莱格里','Varginha':'瓦尔任雅','Divinópolis':'迪维诺波利斯','Montes Claros':'蒙蒂斯克拉鲁斯','Vitória':'维多利亚','Vila Velha':'维拉韦利亚','Serra':'塞拉','Cariacica':'卡里亚西卡','Cachoeiro de Itapemirim':'卡舒埃鲁','Aracaju':'阿拉卡茹','São Paulo':'圣保罗','Guarulhos':'瓜鲁柳斯','Osasco':'奥萨斯库','Santo André':'圣安德烈','São Bernardo do Campo':'圣贝尔纳多','São José dos Campos':'圣若泽杜斯坎普斯','Taubaté':'陶巴特','Santos':'桑托斯','Praia Grande':'大海滩市','Bauru':'包鲁','Marília':'马里利亚','Sorocaba':'索罗卡巴','Ribeirão Preto':'里贝朗普雷图','Franca':'弗兰卡','São Carlos':'圣卡洛斯','São José do Rio Preto':'圣若泽杜里约普雷图','Presidente Prudente':'普鲁登特总统城','Araçatuba':'阿拉萨图巴','Campinas':'坎皮纳斯','Piracicaba':'皮拉西卡巴','Limeira':'利梅拉','Rio de Janeiro':'里约热内卢','Niterói':'尼泰罗伊','São Gonçalo':'圣贡萨洛','Duque de Caxias':'卡希亚斯公爵城','Nova Iguaçu':'新伊瓜苏','Campos dos Goytacazes':'坎普斯','Macaé':'马卡埃','Cabo Frio':'卡布弗里乌','Petrópolis':'彼得罗波利斯','Volta Redonda':'沃尔塔雷东达','Angra dos Reis':'安格拉杜斯雷斯','Curitiba':'库里蒂巴','São José dos Pinhais':'圣若泽杜斯皮尼艾斯','Ponta Grossa':'蓬塔格罗萨','Guarapuava':'瓜拉普阿瓦','Londrina':'隆德里纳','Maringá':'马林加','Cascavel':'卡斯卡韦尔','Foz do Iguaçu':'伊瓜苏市','Pato Branco':'帕图布兰库','Francisco Beltrão':'弗朗西斯科贝尔特朗','Florianópolis':'弗洛里亚诺波利斯','São José':'圣若泽','Criciúma':'克里西乌马','Joinville':'若因维利','Blumenau':'布卢梅瑙','Itajaí':'伊塔雅伊','Balneário Camboriú':'坎博里乌海滩','Chapecó':'沙佩科','Lages':'拉日斯','Porto Alegre':'阿雷格里港','Canoas':'卡诺阿斯','Novo Hamburgo':'新汉堡','Caxias do Sul':'南卡希亚斯','Passo Fundo':'帕苏丰杜','Pelotas':'佩洛塔斯','Rio Grande':'里奥格兰德','Santa Maria':'圣玛丽亚','Uruguaiana':'乌拉圭亚纳'};
+// 州资料：时区, 人口(百万,2022普查), 经济水平, 市场优先级, 州人叫法, ICMS, 州立假日
+const X={
+AC:['UTC−5（比圣保罗晚 2 小时）',0.83,'低','C','acreano','19%','1/20 天主教日；1/25 福音派日；6/15 建州纪念日；9/5 亚马孙日；11/17 彼得罗波利斯条约日'],
+AL:['UTC−3（与圣保罗相同）',3.13,'低','C','alagoano','20.5%','6/24 圣若昂节；6/29 圣彼得节；9/16 政治独立日'],
+AP:['UTC−3（与圣保罗相同）',0.73,'低','C','amapaense','18%','3/19 圣若瑟日；7/25 圣雅各日'],
+AM:['UTC−4（比圣保罗晚 1 小时；西部部分地区 UTC−5）',3.94,'中','C','amazonense','20%','9/5 升格为省纪念日；12/8 圣母无原罪日'],
+BA:['UTC−3（与圣保罗相同）',14.14,'低','C','baiano','20.5%','7/2 巴伊亚独立日'],
+CE:['UTC−3（与圣保罗相同）',8.79,'低','C','cearense','20%','3/19 圣若瑟日；3/25 州纪念日'],
+DF:['UTC−3（与圣保罗相同）',2.82,'高','B','brasiliense','20%','4/21 巴西利亚建城日；11/30 福音派日；圣体节'],
+ES:['UTC−3（与圣保罗相同）',3.83,'中','B','capixaba','17%','复活节后第 8 天的周一：佩尼亚圣母日'],
+GO:['UTC−3（与圣保罗相同）',7.06,'中','B','goiano','19%','无州立假日'],
+MA:['UTC−3（与圣保罗相同）',6.78,'低','C','maranhense','23%','7/28 加入巴西独立纪念日'],
+MT:['UTC−4（比圣保罗晚 1 小时）',3.66,'高','C','mato-grossense','17%','资料未列出，跑店前请确认'],
+MS:['UTC−4（比圣保罗晚 1 小时）',2.76,'高','C','sul-mato-grossense','17%','10/11 建州纪念日'],
+MG:['UTC−3（与圣保罗相同）',20.54,'中','A','mineiro','18%','4/21 州纪念日（与全国假日同一天）'],
+PA:['UTC−3（与圣保罗相同）',8.12,'低','C','paraense','19%','8/15 加入巴西独立纪念日'],
+PB:['UTC−3（与圣保罗相同）',3.97,'低','C','paraibano','20%','8/5 建州纪念日'],
+PR:['UTC−3（与圣保罗相同）',11.44,'高','B','paranaense','19.5%','无州立假日'],
+PE:['UTC−3（与圣保罗相同；费尔南多-迪诺罗尼亚岛 UTC−2）',9.06,'低','C','pernambucano','20.5%','3/6 州纪念日；6/24 圣若昂节'],
+PI:['UTC−3（与圣保罗相同）',3.27,'低','C','piauiense','22.5%','3/13 热尼帕波战役纪念日；10/19 皮奥伊日'],
+RJ:['UTC−3（与圣保罗相同）',16.05,'高','A','fluminense（州）/ carioca（里约市）','20% + 2% 扶贫基金','4/23 圣乔治日；10/20 商业从业者日（只限商业）；狂欢节'],
+RN:['UTC−3（与圣保罗相同）',3.30,'低','C','potiguar','20%','资料未列出，跑店前请确认'],
+RS:['UTC−3（与圣保罗相同）',10.88,'高','B','gaúcho','17%','9/20 法鲁皮利亚革命日（高乔日）'],
+RO:['UTC−4（比圣保罗晚 1 小时）',1.58,'中','C','rondoniense','19.5%','1/4 建州纪念日；6/18 福音派日'],
+RR:['UTC−4（比圣保罗晚 1 小时）',0.64,'中','C','roraimense','20%','10/5 建州纪念日'],
+SC:['UTC−3（与圣保罗相同）',7.61,'高','B','catarinense','17%','8/11 州日（按法律移到之后的周日）'],
+SP:['UTC−3（标准时间）',44.41,'高','A','paulista（州）/ paulistano（圣保罗市）','18%','7/9 1932 年立宪革命纪念日'],
+SE:['UTC−3（与圣保罗相同）',2.21,'低','C','sergipano','19%','7/8 政治独立日'],
+TO:['UTC−3（与圣保罗相同）',1.51,'中','C','tocantinense','20%','1/1 建州日；9/8 纳蒂维达德圣母日；10/5 建州纪念日']};
+// 之前整理的 10 月电动车销量前五城市
+const EVS={SP:'圣保罗市 6,070 台（全国第 1）',DF:'巴西利亚 4,104 台（全国第 2）',MG:'贝洛奥里藏特 3,408 台（全国第 3）',PR:'库里蒂巴 1,466 台（全国第 4）',RJ:'里约热内卢 1,401 台（全国第 5）'};
+const S=D.map(d=>{const c=d[5].split(';').map(x=>{const p=x.split('|');return{n:p[0],z:CZ[p[0]]||'',d:p[1],e:!!p[2],la:+p[3],lo:+p[4]}});const s={uf:d[0],pt:d[1],zh:d[2],r:d[3],capZh:d[4],cap:c[0].n,c,dd:[...new Set(c.map(x=>x.d))].sort(),x:X[d[0]]};c.forEach(k=>k.col=DCOL[s.dd.indexOf(k.d)]);return s});
+const by=Object.fromEntries(S.map(s=>[s.uf,s]));
+const CITIES=S.flatMap(s=>s.c.map(c=>({...c,uf:s.uf})));
+const $=id=>document.getElementById(id);
+const det=$('det'),q=$('q'),geo=$('geo'),gs=$('gs');
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS='http://www.w3.org/2000/svg';
+const el=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- 中文 / Português ---------- */
+let L=store.get('br-lang','zh');
+const TX={title:['巴西 27 州 · 缩写 · 区号 · 城市','Brasil · 27 estados · siglas · DDD · cidades'],back:['看全国','Ver Brasil'],zoom:['放大','Ampliar'],zoomout:['缩小','Reduzir'],t1:['州和城市','Estados'],t2:['练习','Treino'],t3:['我的客户','Clientes'],t4:['全部州','Tabela'],q1:['看地图认州','Qual estado?'],q2:['城市在哪个州','Cidade → estado'],q3:['区号是哪个州','DDD → estado'],q4:['错题本','Meus erros'],phone:['手机号 +55 后面两位就是区号（DDD）。手机是 9 开头的 9 位数，座机是 8 位数。点一行可以在地图上看。','Depois do +55 vêm os 2 dígitos do DDD. Celular: 9 dígitos começando com 9; fixo: 8 dígitos.'],h1:['缩写','UF'],h2:['州名','Estado'],h3:['首府','Capital'],h4:['区号','DDD'],h5:['时区','Fuso'],h6:['人口','População'],ph:['搜州、城市、缩写或区号，如 31','Busque estado, cidade, sigla ou DDD'],hint:['点州看城市，点城市看位置','Toque num estado e numa cidade'],cap:['首府','Capital'],cities:['点城市，地图上会标出它在州里的位置：','Toque numa cidade para ver onde fica:'],seeall:['在地图上看全部城市','Ver todas as cidades no mapa'],say:['读音','Ouvir']};
+const t=k=>(TX[k]||[k,k])[L==='zh'?0:1];
+function applyLang(){for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);q.placeholder=t('ph');$('lang').textContent=L==='zh'?'Português':'中文';document.documentElement.lang=L==='zh'?'zh':'pt-BR';if(G)gs.textContent=t('hint')}
+$('lang').onclick=()=>{L=L==='zh'?'pt':'zh';store.set('br-lang',L);applyLang();if(G)labels();if(cur)show(cur,curCity);if(mode==='mine')mine();table(S)};
+
+/* ---------- 葡语读音 ---------- */
+function say(txt){try{const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.stopPropagation();say(b.dataset.say)}},true);
+const sayBtn=txt=>`<button type="button" class="say" data-say="${esc(txt)}">${t('say')}</button>`;
+
+$('lg').innerHTML=Object.entries(R).map(([k,v])=>`<span><i class="${k}"></i>${v[1]} ${v[0]}</span>`).join('')+'<span>⚡ 推荐跑店城市</span><span>■ 我的客户</span>';
+let cur=null,curCity=null,G=null,mode='det';
+
+/* ---------- 地图 ---------- */
+function drawGeo(data){
+const svg=el('svg',{viewBox:data.viewBox,role:'img','aria-label':'巴西地图'});
+const gP=el('g'),gL=el('g'),gC=el('g'),gM=el('g');svg.append(gP,gL,gC,gM);geo.append(svg);
+let n=0;
+for(const l of data.locations){const id=String(l.id||'').toUpperCase();if(!by[id])continue;n++;
+const p=el('path',{d:l.path,class:'st',fill:FILL[by[id].r]});p.dataset.u=id;const tt=el('title');tt.textContent=by[id].zh+' '+id;p.append(tt);gP.append(p)}
+if(n<25)throw new Error('states');
+const bb={};for(const p of gP.children)bb[p.dataset.u]=p.getBBox();
+const all=gP.getBBox(),W=all.width,H=all.height,pad=W*.03;
+// 经纬度 → 地图坐标（墨卡托，用 AC 西端、PB 东端、RR 北端、RS 南端校准）
+const ax=(bb.PB.x+bb.PB.width-bb.AC.x)/(-34.79+73.99),bx=bb.AC.x+73.99*ax;
+const merc=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360));
+const yN=bb.RR.y,yS=bb.RS.y+bb.RS.height,cy=(yS-yN)/(merc(-33.75)-merc(5.27)),dy=yN-cy*merc(5.27);
+const P=(la,lo)=>[ax*lo+bx,cy*merc(la)+dy];
+const anchor={};
+for(const p of gP.children){const u=p.dataset.u,b=bb[u],pts=[];
+for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=b.x+b.width*i/16,y=b.y+b.height*j/16;try{if(p.isPointInFill(new DOMPoint(x,y)))pts.push([x,y])}catch(e){}}
+let x=b.x+b.width/2,y=b.y+b.height/2;
+if(pts.length){const mx=pts.reduce((a,v)=>a+v[0],0)/pts.length,my=pts.reduce((a,v)=>a+v[1],0)/pts.length;let bd=1e18;for(const v of pts){const d=(v[0]-mx)**2+(v[1]-my)**2;if(d<bd){bd=d;x=v[0];y=v[1]}}}
+anchor[u]=[x,y]}
+G={svg,gP,gL,gC,gM,bb,P,anchor,all,W,fs:W*.026,full:[all.x-pad,all.y-pad,W*1.27+pad*2,H+pad*2],setVB(v){svg.setAttribute('viewBox',v.join(' '))}};
+labels();G.setVB(G.full);
+svg.addEventListener('click',e=>{const d=e.target.closest('[data-city]');if(d&&cur){const c=by[cur].c.find(x=>x.n===d.dataset.city);if(c){if(mode!=='det')$('tabs').children[0].click();pickCity(c);return}}const p=e.target.closest('path.st');if(!p)return;if(mode==='quiz'&&qm==='state')return;if(mode!=='det')$('tabs').children[0].click();show(p.dataset.u)});
+gs.textContent=t('hint');drawCust()}
+function labels(){const {gL,anchor,all,W,fs}=G;gL.innerHTML='';
+const CALL=['RN','PB','PE','AL','SE','DF','ES','RJ','SC'],calls=[];
+for(const u in anchor){const [x,y]=anchor[u];if(CALL.includes(u))calls.push({u,x,y});else lab(u,x,y-fs*(by[u].dd.length>4?1.3:.9),'middle',false)}
+calls.sort((a,b)=>a.y-b.y);let last=-1e9;const lx=all.x+W*1.04,gap=fs*3.1;
+for(const c of calls){const ly=Math.max(c.y-fs,last+gap);last=ly;
+gL.append(el('line',{class:'cl',x1:c.x,y1:c.y,x2:lx-fs*.3,y2:ly+fs*.6}),el('circle',{class:'cl',cx:c.x,cy:c.y,r:fs*.12,fill:'currentColor'}));lab(c.u,lx,ly,'start',true)}
+function lab(u,x,y,an,out){const s=by[u],col=out?'currentColor':s.r==='NE'?'#14201a':'#fff',name=L==='zh'?s.zh:s.pt,nf=fs*(L==='zh'||name.length<10?.78:.62);
+const tx=el('text',{class:'lb',x,y,'font-size':nf,fill:col});tx.style.textAnchor=an;
+tx.innerHTML=`<tspan>${esc(name)}</tspan><tspan x="${x}" dy="${fs*1.05}" font-size="${fs*1.1}">${u}</tspan>${[0,4,8].filter(i=>i<s.dd.length).map((i,k)=>`<tspan x="${x}" dy="${fs*(k?.8:.95)}" font-size="${fs*.72}" font-weight="600">${s.dd.slice(i,i+4).join(' ')}</tspan>`).join('')}`;gL.append(tx)}}
+function fallback(){geo.hidden=true;$('zm').hidden=true;const m=$('map');m.hidden=false;
+const T={RR:[2,1],AP:[5,1],AM:[1,2],PA:[3,2],MA:[6,2],CE:[7,2],RN:[8,2],AC:[1,3],RO:[2,3],MT:[3,3],TO:[4,3],PI:[6,3],PE:[7,3],PB:[8,3],GO:[4,4],DF:[5,4],BA:[6,4],AL:[8,4],MS:[3,5],MG:[4,5],ES:[7,5],SE:[8,5],SP:[4,6],RJ:[5,6],PR:[4,7],SC:[4,8],RS:[3,9]};
+m.innerHTML=S.map(s=>`<button class="t ${s.r}" data-u="${s.uf}" style="grid-column:${T[s.uf][0]};grid-row:${T[s.uf][1]};aspect-ratio:1">${s.uf}</button>`).join('');
+m.onclick=e=>{const b=e.target.closest('.t');if(b)show(b.dataset.u)};gs.textContent='真实地图没加载出来，先显示示意图（请检查网络后刷新）'}
+function paint(){if(!G){for(const b of $('map').children)b.classList.toggle('on',b.dataset.u===cur);return}
+for(const p of G.gP.children){p.classList.toggle('on',p.dataset.u===cur);p.classList.remove('qz')}
+G.gM.innerHTML='';const s=by[cur];if(!s)return;
+const foc=geo.classList.contains('focus'),r=foc?Math.max(G.bb[cur].width,G.bb[cur].height)*.016:G.fs*.18;
+const pr=c=>curCity&&c.n===curCity.n?0:c===s.c[0]?1:c.e?2:3;
+const list=[...s.c].sort((a,b)=>pr(a)-pr(b)),boxes=[];
+for(const c of [...list].reverse()){const [x,y]=G.P(c.la,c.lo),on=curCity&&c.n===curCity.n;if(!foc&&!on)continue;
+const dot=el('circle',{cx:x,cy:y,r:on?r*2:r*1.1,fill:on?'var(--pin)':c.col,stroke:'#fff','stroke-width':r*.45,style:'cursor:pointer'});dot.dataset.city=c.n;G.gM.append(dot)}
+for(const c of list){const on=curCity&&c.n===curCity.n;if(!foc&&!on)continue;const [x,y]=G.P(c.la,c.lo),fsz=on?r*4.2:r*3.4;
+const nm=(L==='zh'&&c.z?c.z:c.n)+(foc?' '+c.d:'');
+const tx=el('text',{x:x+r*2.2,y:y+r*.9,'font-size':fsz,'font-weight':'700',fill:on?'var(--pin)':'#14201a',stroke:'#fff','stroke-width':r*.9,'paint-order':'stroke'});tx.textContent=nm;G.gM.append(tx);
+const hit=b=>boxes.some(o=>b.x<o.x+o.width&&b.x+b.width>o.x&&b.y<o.y+o.height&&b.y+b.height>o.y);
+const vb=G.svg.viewBox.baseVal,out=b=>b.x+b.width>vb.x+vb.width||b.x<vb.x;let b=tx.getBBox();if(hit(b)||out(b)){tx.setAttribute('x',x-r*2.2);tx.style.textAnchor='end';b=tx.getBBox()}
+if((hit(b)||out(b))&&!on){tx.remove();continue}boxes.push(b)}}
+function focusState(u){if(!G)return;const b=G.bb[u],m=Math.max(b.width,b.height)*.15;geo.classList.add('focus','hideL');geo.classList.remove('big');
+G.setVB([b.x-m,b.y-m,b.width+m*2,b.height+m*2]);$('back').hidden=false;$('zm').hidden=true;paint();drawCust()}
+function unfocus(){if(!G)return;geo.classList.remove('focus','hideL');G.setVB(G.full);$('back').hidden=true;$('zm').hidden=false;paint();drawCust()}
+$('back').onclick=unfocus;
+$('zm').onclick=e=>{const b=geo.classList.toggle('big');e.target.textContent=t(b?'zoomout':'zoom')};
+
+/* ---------- 州和城市 ---------- */
+const hav=(a,b)=>{const r=x=>x*Math.PI/180,dLa=r(b.la-a.la),dLo=r(b.lo-a.lo),h=Math.sin(dLa/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(dLo/2)**2;return Math.round(12742*Math.asin(Math.sqrt(h)))};
+function part(u,c){if(!G)return'';const b=G.bb[u],[x,y]=G.P(c.la,c.lo),dx=(x-(b.x+b.width/2))/(b.width/2),dy=(y-(b.y+b.height/2))/(b.height/2);
+const ew=dx>.3?'东':dx<-.3?'西':'',ns=dy<-.3?'北':dy>.3?'南':'';return ew||ns?ew+ns+'部':'中部'}
+function show(u,city){cur=u;curCity=city||null;const s=by[u],x=s.x;
+det.innerHTML=`<h2><span class="uf ${s.r}">${u}</span><span>${L==='zh'?s.zh:s.pt}<br><small style="font-size:18px;color:var(--mute)">${L==='zh'?s.pt:s.zh}</small></span>${sayBtn(s.pt)}</h2>
+<p class="sub">${R[s.r][1]}（${R[s.r][0]}） · ${t('cap')} ★ ${s.cap}（${s.capZh}）</p>
+<div style="margin-bottom:8px">${s.dd.map((d,i)=>`<span class="ddd"><i style="background:${DCOL[i]}"></i>${d}</span>`).join('')}</div>
+<div class="facts">
+<div><b>时区</b>${x[0]}</div>
+<div><b>人口（2022 普查）</b>${x[1]} 百万</div>
+<div><b>经济水平 / 市场优先级</b>${x[2]} / ${x[3]} 类</div>
+<div><b>当地人叫法</b>${x[4]} ${sayBtn(x[4].split(/[（ /]/)[0])}</div>
+<div><b>ICMS 一般税率</b>${x[5]}</div>
+<div><b>州立假日</b>${x[6]}</div>
+${EVS[u]?`<div><b>10 月电动车销量</b>${EVS[u]}</div>`:''}
+</div>
+<p class="note" style="margin:0 0 8px">${t('cities')}</p>
+<div class="cities">${s.c.map((c,i)=>`<button data-i="${i}" class="${curCity&&curCity.n===c.n?'on':''}"><span>${i===0?'★ ':''}${c.n}${c.e?' <span class="ev">⚡</span>':''}<em>${c.z}</em></span><span class="ddd"><i style="background:${c.col}"></i>${c.d}</span></button>`).join('')}</div>
+<div id="ci"></div>
+<div class="row2"><button id="fs">${t('seeall')}</button></div>
+<p class="note">城市点的颜色 = 区号。时区、人口、ICMS、州立假日按公开资料整理，以当地最新公告为准；11/20 黑人觉醒日是全国假日。</p>`;
+det.querySelector('.cities').onclick=e=>{const b=e.target.closest('button[data-i]');if(b)pickCity(s.c[+b.dataset.i])};
+$('fs').onclick=()=>{focusState(u);geo.scrollIntoView({behavior:'smooth',block:'start'})};
+if(curCity)cityInfo(s,curCity);
+if(G&&geo.classList.contains('focus'))focusState(u);else{paint();centerOn(u)}}
+function centerOn(u){if(!G||geo.classList.contains('focus'))return;const vb=G.svg.viewBox.baseVal,k=G.svg.clientWidth/vb.width,[x]=G.anchor[u];geo.scrollTo({left:(x-vb.x)*k-geo.clientWidth/2,behavior:'smooth'})}
+function cityInfo(s,c){const cap=s.c[0],p=part(s.uf,c);$('ci').innerHTML=`<div class="info"><b class="big">${c.n}</b> ${c.z} ${sayBtn(c.n)} ${c.e?'<span class="ev">⚡ 推荐跑店</span>':''}<br>在 <b>${s.zh} ${s.uf}</b>${p?` 的 <b>${p}</b>`:''}，区号 <span class="ddd"><i style="background:${c.col}"></i>${c.d}</span>${c===cap?'，是首府':`<br>离首府 ${s.cap} 直线约 ${hav(cap,c)} km`}</div>`}
+function pickCity(c){curCity=c;const s=by[cur];for(const b of det.querySelectorAll('.cities button'))b.classList.toggle('on',s.c[+b.dataset.i].n===c.n);cityInfo(s,c);focusState(cur);if(G)geo.scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- 标签页 ---------- */
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.v;for(const x of $('tabs').children)x.classList.toggle('on',x===b);
+for(const id of ['det','quiz','mine','all'])$(id).hidden=id!==mode;
+if(G)for(const p of G.gP.children)p.classList.remove('qz');
+if(mode==='quiz')newQ();else{geo.classList.toggle('hideL',geo.classList.contains('focus'));if(mode==='mine')mine();if(!cur)show('MG');else paint()}};
+
+/* ---------- 练习 + 错题本 ---------- */
+let qm='state',ok=0,tot=0;let W8=store.get('br-wrong',{});
+$('qm').onclick=e=>{const b=e.target.closest('button');if(!b)return;qm=b.dataset.m;for(const x of $('qm').children)x.classList.toggle('on',x===b);newQ()};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function opts(ans){const o=new Set([ans]);while(o.size<4)o.add(pick(S).uf);return[...o].sort(()=>Math.random()-.5)}
+function makeQ(m){if(m==='state'){const u=pick(S).uf;return{m,key:'s:'+u,ans:u}}
+if(m==='city'){const c=pick(CITIES);return{m,key:'c:'+c.n,ans:c.uf,city:c}}
+const s=pick(S),d=pick(s.dd);return{m,key:'d:'+d,ans:s.uf,d}}
+function fromKey(k){const [m,v]=[k[0],k.slice(2)];if(m==='s')return{m:'state',key:k,ans:v};if(m==='c'){const c=CITIES.find(c=>c.n===v);return c&&{m:'city',key:k,ans:c.uf,city:c}}const s=S.find(s=>s.dd.includes(v));return s&&{m:'ddd',key:k,ans:s.uf,d:v}}
+function newQ(){unfocus();cur=null;curCity=null;paint();geo.classList.add('hideL');let Q;
+if(qm==='wrong'){const ks=Object.keys(W8);if(!ks.length){geo.classList.remove('hideL');$('qbox').innerHTML='<p class="qq">错题本是空的</p><p class="note">在其他练习里答错的题会自动记在这里，答对两次后移出。</p>';return}Q=fromKey(pick(ks))}
+else Q=Math.random()<.3&&Object.keys(W8).some(k=>k[0]===qm[0])?fromKey(pick(Object.keys(W8).filter(k=>k[0]===qm[0]))):makeQ(qm);
+if(!Q)Q=makeQ('state');
+let qt;if(Q.m==='state'){qt=G?'地图上红色的是哪个州？':`缩写 ${Q.ans} 是哪个州？`;if(G)for(const p of G.gP.children)p.classList.toggle('qz',p.dataset.u===Q.ans)}
+else if(Q.m==='city')qt=`${Q.city.n}（${Q.city.z}）在哪个州？`;else qt=`区号 ${Q.d} 是哪个州？`;
+$('qbox').innerHTML=`<p class="qq">${qt}</p><div class="opts">${opts(Q.ans).map(u=>`<button data-u="${u}">${by[u].zh} ${Q.m==='state'&&!G?'':u}</button>`).join('')}</div><p class="score">答对 ${ok} / ${tot} · 错题本 ${Object.keys(W8).length} 题</p><div id="qa"></div>`;
+$('qbox').querySelector('.opts').onclick=e=>{const b=e.target.closest('button');if(!b||$('qa').innerHTML)return;tot++;const right=b.dataset.u===Q.ans;
+if(right){ok++;if(W8[Q.key]){W8[Q.key]--;if(W8[Q.key]<=0)delete W8[Q.key]}}else W8[Q.key]=2;store.set('br-wrong',W8);
+for(const x of $('qbox').querySelectorAll('.opts button'))x.classList.add(x.dataset.u===Q.ans?'ok':x===b?'no':'_');
+const s=by[Q.ans];geo.classList.remove('hideL');cur=Q.ans;curCity=Q.city?s.c.find(c=>c.n===Q.city.n):null;if(G)for(const p of G.gP.children)p.classList.remove('qz');paint();
+$('qbox').querySelector('.score').textContent=`答对 ${ok} / ${tot} · 错题本 ${Object.keys(W8).length} 题`;
+$('qa').innerHTML=`<div class="info">${right?'答对了！':'正确答案：'} <b>${s.zh} ${s.uf}</b> ${sayBtn(s.pt)}<br>首府 ${s.cap}，区号 ${s.dd.join(' ')}${Q.city?`<br>${Q.city.n} 在 ${s.zh} 的${part(Q.ans,curCity)}`:''}</div><button id="nq" style="margin-top:10px;width:100%">下一题</button>`;$('nq').onclick=newQ}}
+
+/* ---------- 我的客户 ---------- */
+const KS=['已合作','洽谈中','已拜访'],KC=['#1f7a4a','#e3a21a','#1f4e9c'];
+let CU=store.get('br-cust',[]);
+function drawCust(){if(!G)return;G.gC.innerHTML='';const foc=geo.classList.contains('focus');
+for(const c of CU){const ci=CITIES.find(x=>x.n===c.city&&x.uf===c.uf);if(!ci)continue;if(foc&&c.uf!==cur)continue;const [x,y]=G.P(ci.la,ci.lo);
+const r=foc?Math.max(G.bb[cur].width,G.bb[cur].height)*.02:G.fs*.25;const off=r*.9;
+G.gC.append(el('rect',{x:x-r+off,y:y-r-off,width:r*2,height:r*2,rx:r*.3,fill:KC[c.k],stroke:'#fff','stroke-width':r*.3}))}}
+function mine(){const cs=by[cur||'MG'];
+$('mine').innerHTML=`<p class="note" style="margin:0 0 10px">把跑过的门店、客户记在这里，会在地图上用方块标出来（绿色 = 已合作，黄色 = 洽谈中，蓝色 = 已拜访）。资料只存在这台手机的浏览器里，换手机前先点“导出备份”。</p>
+<form class="form" id="cf"><select id="cs" aria-label="州">${S.map(s=>`<option value="${s.uf}" ${s.uf===cs.uf?'selected':''}>${s.uf} ${s.zh}</option>`).join('')}</select>
+<select id="cc" aria-label="城市"></select><input id="cn" placeholder="店名" required><select id="ck">${KS.map((k,i)=>`<option value="${i}">${k}</option>`).join('')}</select>
+<input id="cm" placeholder="备注（老板、WhatsApp、月销量…）"><button type="submit" style="background:var(--flag);color:#fff;border:0">添加</button></form>
+<ul class="cust">${CU.map((c,i)=>`<li><span><span class="tag k${c.k}">${KS[c.k]}</span> <b>${esc(c.name)}</b><br><span class="score">${esc(c.city)} · ${c.uf}${c.note?' · '+esc(c.note):''}</span></span><button data-del="${i}" aria-label="删除">删除</button></li>`).join('')||'<li class="score">还没有记录</li>'}</ul>
+<div class="row2"><button id="exp">导出备份</button><button id="imp">导入备份</button></div><div id="io"></div>`;
+const fillC=()=>{$('cc').innerHTML=by[$('cs').value].c.map(c=>`<option>${esc(c.n)}</option>`).join('')+'<option value="">其他城市（写在备注里）</option>'};fillC();$('cs').onchange=fillC;
+$('cf').onsubmit=e=>{e.preventDefault();CU.push({uf:$('cs').value,city:$('cc').value||'其他',name:$('cn').value.trim(),k:+$('ck').value,note:$('cm').value.trim()});store.set('br-cust',CU);drawCust();mine()};
+$('mine').querySelector('.cust').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.c){CU.splice(+b.dataset.del,1);store.set('br-cust',CU);drawCust();mine()}else{b.dataset.c=1;b.textContent='确认删除'}};
+$('exp').onclick=()=>{const txt=JSON.stringify(CU);$('io').innerHTML=`<textarea readonly rows="4" style="margin-top:8px">${esc(txt)}</textarea><button id="cp" style="margin-top:6px">复制</button>`;$('cp').onclick=()=>{navigator.clipboard?.writeText(txt).then(()=>$('cp').textContent='已复制',()=>$('cp').textContent='请长按上面的文字复制')}};
+$('imp').onclick=()=>{$('io').innerHTML='<textarea id="it" rows="4" style="margin-top:8px" placeholder="把备份文字粘贴到这里"></textarea><button id="ig" style="margin-top:6px">导入</button>';$('ig').onclick=()=>{try{const a=JSON.parse($('it').value);if(!Array.isArray(a))throw 0;CU=a.filter(c=>c&&by[c.uf]&&typeof c.name==='string').map(c=>({uf:c.uf,city:String(c.city||''),name:c.name,k:[0,1,2].includes(+c.k)?+c.k:2,note:String(c.note||'')}));store.set('br-cust',CU);drawCust();mine()}catch(e){$('ig').textContent='格式不对，请重新粘贴'}}}}
+
+/* ---------- 全部州 + 搜索 ---------- */
+const tb=document.querySelector('#tb tbody');
+function table(list){const g={};list.forEach(s=>(g[s.r]=g[s.r]||[]).push(s));
+tb.innerHTML=Object.keys(R).filter(k=>g[k]).map(k=>`<tr class="rg"><td colspan="6">${R[k][1]} ${R[k][0]}</td></tr>`+g[k].map(s=>`<tr class="row" data-u="${s.uf}"><td class="u">${s.uf}</td><td>${L==='zh'?s.zh:s.pt}<br><span class="score">${L==='zh'?s.pt:s.zh}</span></td><td>${s.cap}</td><td>${s.dd.map(d=>`<span class="ddd">${d}</span>`).join('')}</td><td>${s.x[0].split('（')[0]}</td><td class="r">${s.x[1]} M</td></tr>`).join('')).join('')||'<tr><td colspan="6">没有找到</td></tr>'}
+tb.onclick=e=>{const r=e.target.closest('tr.row');if(r){$('tabs').children[0].click();show(r.dataset.u);window.scrollTo({top:0,behavior:'smooth'})}};
+function find(){const raw=q.value.trim(),v=norm(raw);if(G)for(const p of G.gP.children)p.classList.remove('dim');if(!v){table(S);return}
+const go=(u,c)=>{$('tabs').children[0].click();show(u);if(c)pickCity(by[u].c.find(x=>x.n===c.n))};
+if(/^\d\d$/.test(v)){const s=S.find(s=>s.dd.includes(v));if(s)go(s.uf,s.c.find(c=>c.d===v));return}
+const c=CITIES.find(c=>norm(c.n)===v||c.z===raw)||(v.length>=4&&CITIES.find(c=>norm(c.n).startsWith(v)))||(raw.length>=2&&CITIES.find(c=>c.z&&c.z.includes(raw)));
+const hit=S.filter(s=>norm(s.uf)===v||norm(s.pt).includes(v)||s.zh.includes(raw)||s.capZh.includes(raw));
+if(c&&(!hit.length||norm(c.n)===v||c.z===raw)){go(c.uf,c);return}
+table(hit);if(G)for(const p of G.gP.children)p.classList.toggle('dim',!hit.some(h=>h.uf===p.dataset.u));
+if(hit.length)go(hit[0].uf)}
+q.addEventListener('change',find);$('f').addEventListener('submit',e=>{e.preventDefault();find();q.blur()});
+
+applyLang();table(S);gs.textContent='地图加载中…';
+import('https://cdn.jsdelivr.net/npm/@svg-country-maps/brazil@1.0.3/+esm').then(m=>{drawGeo(m.default||m);show('MG')}).catch(()=>{fallback();show('MG')});
+}
+</script>
+</body>
+</html>
