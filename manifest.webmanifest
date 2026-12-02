@@ -1,0 +1,13 @@
+{
+  "name": "HITWAY 跑店",
+  "short_name": "HITWAY",
+  "description": "HITWAY Brasil 业务员跑店记录与巴西地图",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f1",
+  "theme_color": "#009c3b",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
