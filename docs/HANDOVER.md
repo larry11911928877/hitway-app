@@ -32,11 +32,11 @@ CDN 依赖：supabase-js（jsdelivr）、Leaflet 1.9.4（unpkg，延迟加载）
 ## 3. 文件说明
 | 文件 | 作用 |
 |---|---|
-| `index.html` | 主 App，单文件：CSS + HTML + JS。双语字典 `TX`，下拉选项 `o_type/o_sales/o_int/o_next`。 |
+| `index.html` | 主 App，单文件：CSS + HTML + JS。双语字典 `T`，下拉选项 `o_type/o_sales/o_int/o_next`。 |
 | `config.js` | `window.HW_CONFIG = { url, key }`，key 是 **anon 公开 key**（可以公开，安全靠 RLS）。 |
-| `sw.js` | Service Worker。本站文件：先网络、3 秒超时退回缓存；CDN：先缓存、后台更新。版本号 `C='hitway-v2'`。 |
-| `manifest.webmanifest` | PWA 名称“HITWAY 跑店”、图标、standalone。 |
-| `icon.svg` | 绿底黄圈 “HW” 图标。 |
+| `sw.js` | Service Worker。本站文件：先网络、3 秒超时退回缓存；CDN：先缓存、后台更新。版本号 `C='hitway-v3'`。 |
+| `manifest.webmanifest` | PWA 名称“HITWAY 跑店”、PNG/SVG 图标、standalone。 |
+| `icon.svg` / `icon-192.png` / `icon-512.png` | 绿底黄圈 “HW” 图标（PNG 用于 iOS/Android 主屏，SVG 用于矢量兜底）。 |
 | `map.html` | 巴西地图学习页：27 州中文名 + 缩写 + 区号（DDD），主要城市、练习题、错题本、“我的客户”（只存手机本地 localStorage）。顶部有 “← App” 返回主 App。 |
 | `db/setup.sql` | 数据库完整建表 + 权限 + 触发器（已经在 Supabase 运行过）。 |
 | `AGENTS.md` | AI 助手工作规则。 |
@@ -96,12 +96,10 @@ where id=(select id from auth.users where email='邮箱');
 2. 免费版存储 1 GB；照片约 150–300 KB/张，约 4000–6000 张后需要清理或升级。
 3. OpenStreetMap 瓦片只适合小流量。
 4. `map.html` 的“我的客户”只存在手机本地，不会上传，和主 App 的数据无关。
-5. 仓库根目录的 `icon-192.png` / `icon-512.png`、`setup.sql`（旧副本，以 `db/setup.sql` 为准）、`test.txt`（测试文件）目前没用到；manifest 只用 `icon.svg`。iOS 主屏图标在部分版本上可能显示为页面截图，可以把 PNG 图标加进 manifest 和 apple-touch-icon 改善。
-6. 时间按手机本地时区（巴西 UTC−3）计算“今天”。
+5. 时间按巴西时区（`America/Sao_Paulo`，UTC−3）计算“今天”。
 
 ## 9. 待办想法（未开始，做之前问 Larry）
 - 总监给记录写跟进备注 / 改状态（例如从“发价目表”到“已下单”）。
 - 同一门店多次拜访合并成“客户档案”。
 - 每日 / 每周跑店数据报表（按城市、按业务员）。
 - 业务员上下班打卡、每日目标家数。
-- PNG 图标、更好的 iOS 安装体验。

@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="HITWAY 跑店">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>HITWAY 跑店</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -69,7 +70,7 @@ td.n,th.n{text-align:right}
 <div class="lb" id="lb" hidden><img id="lbi" alt=""></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -112,16 +113,17 @@ const zoom=src=>{document.getElementById('lbi').src=src;document.getElementById(
 const C=window.HW_CONFIG||{};
 if(!C.url||!C.key||!window.supabase){app.innerHTML=`<div class="card">${t('noConfig')}</div>`;throw 0}
 const sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
-let me=null,prof=null,view='new',authMode='login';
+let me=null,prof=null,profErr=false,booting=true,view='new',authMode='login';
 
-async function boot(){const {data}=await sb.auth.getSession();me=data.session?.user||null;await loadProf();render()}
-async function loadProf(){prof=null;if(!me)return;const {data}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=data}
-sb.auth.onAuthStateChange(async(ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){me=s?.user||null;await loadProf();view=prof?.role==='admin'?'ov':'new';render()}});
+async function boot(){try{const {data}=await sb.auth.getSession();me=data.session?.user||null;await loadProf()}finally{booting=false}if(prof?.role==='admin')view='ov';render()}
+async function loadProf(){prof=null;profErr=false;if(!me)return;for(let i=0;i<3;i++){const {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();if(!error){prof=data;return}await new Promise(r=>setTimeout(r,800))}profErr=true}
+sb.auth.onAuthStateChange((ev,s)=>{if(ev!=='SIGNED_IN'&&ev!=='SIGNED_OUT')return;const u=s?.user||null;if(booting||(u&&me&&u.id===me.id&&prof))return;setTimeout(async()=>{me=u;await loadProf();view=prof?.role==='admin'?'ov':'new';render()},0)});
 document.getElementById('out').onclick=async()=>{await sb.auth.signOut()};
 
 function render(){document.documentElement.lang=L==='zh'?'zh':'pt-BR';document.getElementById('lang').textContent=L==='zh'?'PT':'中文';
 const out=document.getElementById('out');out.hidden=!me;out.textContent=t('logout');
 if(!me)return authView();
+if(profErr)return app.innerHTML=`<div class="card"><p>${L==='zh'?'网络不稳定，没读到账号资料。':'Conexão instável. Tente de novo.'}</p><button class="pri" onclick="location.reload()">${t('refresh')}</button></div>`;
 if(!prof||!prof.approved)return app.innerHTML=`<div class="card"><h2>${esc(prof?.name||me.email)}</h2><p>${t('pending')}</p><button class="pri" onclick="location.reload()">${t('refresh')}</button></div>`;
 const admin=prof.role==='admin';
 const tabs=admin?['ov','all','vmap','reps','new','map']:['new','mine','map'];
@@ -234,7 +236,7 @@ const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
 const rows=[cols.map(c=>q(c[1])).join(',')].concat(data.map(x=>cols.map(c=>q(c[0]==='rep'?names[x.rep_id]:c[0]==='created_at'?fmt(x.created_at):x[c[0]])).join(',')));
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\n')],{type:'text/csv'}));a.download=`hitway-visitas-${todayKey()}.csv`;a.click()}
 let LM=null;
-async function mapView(){const v=document.getElementById('v');const names=await loadReps();v.innerHTML=filters()+`<div class="card"><div id="amap"></div><div class="sub" id="mc"></div></div>`;
+async function mapView(){const v=document.getElementById('v');L_=window.L;if(!L_){v.innerHTML='<div class="card">…</div>';return setTimeout(()=>{if(view==='vmap')mapView()},500)}const names=await loadReps();v.innerHTML=filters()+`<div class="card"><div id="amap"></div><div class="sub" id="mc"></div></div>`;
 if(LM){LM.remove();LM=null}LM=L_.map('amap').setView([-19.92,-43.94],11);L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);
 const layer=L_.layerGroup().addTo(LM);const cols=['#e0301e','#1f4e9c','#1f7a4a','#9b4dca','#e38a1a','#0a9a9a','#8a5a2b','#d6336c'];const ci={};REPS.forEach((r,i)=>ci[r.id]=cols[i%cols.length]);
 const run=async()=>{layer.clearLayers();const data=await query();const b=[];
@@ -245,7 +247,7 @@ async function repsView(){const v=document.getElementById('v');await loadReps();
 v.innerHTML=`<div class="card"><h2>${t('reps')}</h2><ul class="list">${REPS.map(r=>`<li class="item" style="align-items:center"><div style="flex:1"><div class="t">${esc(r.name||'—')} ${r.role==='admin'?'<span class="tag hi">admin</span>':''}</div><div class="sub">${esc(r.email||'')} ${r.phone?'· '+esc(r.phone):''}</div><div class="sub">${r.approved?t('approved'):'<b style="color:#e0301e">'+t('waiting')+'</b>'}</div></div>
 ${r.role==='admin'?'':`<button data-id="${r.id}" data-a="${r.approved?0:1}" class="${r.approved?'danger':'pri'}" style="flex:none">${t(r.approved?'disable':'approve')}</button>`}</li>`).join('')}</ul></div>`;
 v.querySelector('.list').onclick=async e=>{const b=e.target.closest('[data-id]');if(!b)return;b.disabled=true;await sb.from('profiles').update({approved:b.dataset.a==='1'}).eq('id',b.dataset.id);repsView()}}
-const L_=window.L;
+let L_=window.L;
 boot();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
